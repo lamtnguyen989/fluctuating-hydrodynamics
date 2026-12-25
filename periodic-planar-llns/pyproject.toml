@@ -1,0 +1,20 @@
+[project]
+name = "periodic-planar-llns"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Lam (Max) Nguyen", }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "jax>=0.12.2 ; sys_platform != 'linux'",
+    "jax[cuda13]>=0.12.2 ; sys_platform == 'linux'",
+]
+
+[project.scripts]
+periodic-planar-llns = "periodic_planar_llns:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
