@@ -13,7 +13,7 @@ from .config import IsothermalConfig
 
 def stress_tensor_noise(
     xi: jnp.ndarray,
-    KT: jnp.ndarray | float,
+    kT: jnp.ndarray | float,
     eta: jnp.ndarray | float, 
     zeta_c: jnp.ndarray | float,
     dV: float,
@@ -29,8 +29,8 @@ def stress_tensor_noise(
 
     # Scailing and incorporation factors
     scale = 1.0 / (math.sqrt(dV * dt))
-    a = math.sqrt(2.0 * eta * KT)
-    b = math.sqrt(0.5 * zeta_c * KT)
+    a = math.sqrt(2.0 * eta * kT)
+    b = math.sqrt(0.5 * zeta_c * kT)
 
     # Stress tensor
     tr_Z = Z_xx + Z_yy
