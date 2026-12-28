@@ -14,7 +14,7 @@ K_B = 1.380649e-23          # Boltzmann constant
 MIN_GRID_RESOLUTION = 32    # Grid resolution floor should be 32 x 32
 
 # ---------------------------------------------------
-# RK-3 stability constants
+# RK-3 constants
 # ---------------------------------------------------
 
 # Should have done more analysis, but using the standard stability polynomial
@@ -22,6 +22,14 @@ MIN_GRID_RESOLUTION = 32    # Grid resolution floor should be 32 x 32
 
 RK3_REAL_EXTENT = 1 + math.cbrt(math.sqrt(17) + 4) - math.cbrt(math.sqrt(17) - 4)
 RK3_IMAG_EXTENT = math.sqrt(3.0)
+
+# RK-3 stage weights (following Delong, et al)
+RK3_WEIGHTS = [
+    (1.0, (2.0 * math.sqrt(2.0) + math.sqrt(3.0)) / 5.0),
+    (1.0, (3.0 * math.sqrt(3.0) - 4.0 * math.sqrt(2.0)) / 5.0),
+    (1.0 * (math.sqrt(2.0) - 2.0 * mathh.sqrt(3.0)) / 10.0)
+]
+
 
 # ---------------------------------------------------
 # Configurations data
