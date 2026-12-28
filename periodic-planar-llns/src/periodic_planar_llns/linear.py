@@ -9,6 +9,7 @@ import numpy as np
 import jax
 import jax.numpy as jnp
 
+@jax.jit
 def stress_noise_covariance(
     kT: float,
     eta: float,
@@ -16,11 +17,12 @@ def stress_noise_covariance(
 ) -> jnp.ndarray:
     """
     Continuum covariance of the stochastic stress flux
+        Returns the covariance tensor data representation [Sigma_xx, Sigma_yy, Sigma_xy = Sigma_yx]
     """
-    return 2.0 * kT * jax.Array(
+    return 2.0 * kT * jnp.array(
         [
-            [zeta_c + eta, 0.0, zeta_c - eta],
-            [0.0, eta, 0.0],
-            [zeta_c - eta, 0.0, eta + zeta_c]
+            [eta + zeta_c, zeta_c - eta, 0.0],  # xx
+            [zeta_c - eta, eta + zeta_c, 0.0],  # yy
+            [0.0, 0.0, eta],                    # xy = yx
         ]
     )
