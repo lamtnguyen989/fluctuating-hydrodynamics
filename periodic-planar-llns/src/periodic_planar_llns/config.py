@@ -61,44 +61,60 @@ class IsothermalConfig:
     # ----- Geometry from the config -----
     @property
     def L(self) -> float:
-        """ Planar square length """
+        """
+        Planar square length
+        """
         return self.N * self.h
     
     @property
     def dV(self) -> float:
-        """ Cell volume (mostly for use in `slab` convention) """
+        """
+        Cell volume (mostly for use in `slab` convention)
+        """
         return self.h**2 * self.L_z
 
     # ----- Spectral space considerations -----
     @property
     def k_max(self) -> int:
-        """ 2/3-dealiasing retained modes """
+        """
+        2/3-dealiasing retained modes
+        """
         return (self.N - 1) // 3
 
     @property
     def q_max(self) -> float:
-        """ Largest q or Fourier mode under the dealising """
+        """
+        Largest q or Fourier mode under the dealising
+        """
         return (2.0 * math.pi / self.L) * self.k_max * math.sqrt(2.0)
 
     # ----- Physics -----
     @property
     def KT(self) -> float:
-        """ Thermal energy """
+        """
+        Thermal energy
+        """
         return K_B * self.T0
     
     @property
     def cT2(self) -> float:
-        """ Isothermal sound speed squared """
+        """
+        Isothermal sound speed squared
+        """
         return self.KT / self.m
 
     @property
     def p0(self) -> float:
-        """ Background pressure """
+        """
+        Background pressure
+        """
         return self.rho0 * self.cT2
     
     @property
     def zeta_c(self) -> float:
-        """ Bulk viscosity at chosen stress convention """
+        """
+        Bulk viscosity at chosen stress convention
+        """
         match self.convention.lower():
             case "slab":
                 return self.zeta + (self.eta / 3.0)
@@ -109,12 +125,16 @@ class IsothermalConfig:
 
     @property
     def nu(self) -> float:
-        """ Kinematic viscosity """
+        """
+        Kinematic viscosity
+        """
         return self.eta / self.rho0
     
     @property
     def nu_L(self) -> float:
-        """ Logitudinal kineatic viscosity """
+        """
+        Logitudinal kineatic viscosity
+        """
         return (self.eta + self.zeta_c) / self.rho0
 
     # ----- Time-stepping stability consideration -----
