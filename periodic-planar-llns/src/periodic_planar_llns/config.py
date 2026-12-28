@@ -90,7 +90,7 @@ class IsothermalConfig:
 
     # ----- Physics -----
     @property
-    def KT(self) -> float:
+    def kT(self) -> float:
         """
         Thermal energy
         """
@@ -101,7 +101,7 @@ class IsothermalConfig:
         """
         Isothermal sound speed squared
         """
-        return self.KT / self.m
+        return self.kT / self.m
 
     @property
     def p0(self) -> float:
@@ -145,3 +145,29 @@ class IsothermalConfig:
         dt_acoustic = RK3_IMAG_EXTENT / (math.sqrt(self.cT2) * self.q_max)
         dt_diffusion = RK3_REAL_EXTENT / (self.nu_L * self.q_max**2)
         return min(dt_acoustic, dt_diffusion)
+
+
+# ---------------------------------------------------
+# Default configuration (argon at 300 K, 1 atm)
+# ---------------------------------------------------
+def default_argon_isothermal_config(*,
+    N: int = 64,
+    h: float = 1.25e-6,
+    L_z: float | None = None,
+    T0: float = 300.0,
+    cfl: float = 0.5,
+    dt: float | None = None, 
+    m: float = 6.6335209e-26,
+    rho0: float = 1.6228,
+    eta: float = 2.27e-5,
+    zeta: float = 0.0,
+    noise: bool = True,
+    convention: str = "slab",
+) -> IsothermalConfig:
+    """
+    IsothermalConfig with argon defaults.
+    """
+    return IsothermalConfig(
+        N=N, h=h, L_z=L_z, T0=T0, cfl=cfl, dt=dt, m=m, rho0=rho0,
+        eta=eta, zeta=zeta, noise=noise, convention=convention,
+    )

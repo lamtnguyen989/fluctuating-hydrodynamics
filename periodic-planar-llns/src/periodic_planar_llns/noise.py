@@ -3,6 +3,7 @@ Stochastic fluxes
 """
 
 from __future__ import annotations
+from functools import partial
 
 import math
 import numpy as np
@@ -11,13 +12,14 @@ import jax.numpy as jnp
 
 STRESS_NOISE_DIM = 3
 
+@jax.jit
 def stress_tensor_noise(
     xi: jnp.ndarray,
     kT: jnp.ndarray | float,
     eta: jnp.ndarray | float, 
     zeta_c: jnp.ndarray | float,
-    dV: float,
-    dt: float
+    dV: jnp.ndarray | float,
+    dt: jnp.ndarray | float
 ) -> jax.Array:
     """
     Discretization of stochastic stress tensor noise
@@ -28,7 +30,7 @@ def stress_tensor_noise(
     Z_xy = xi[2]
 
     # Scailing and incorporation factors
-    scale = 1.0 / (math.sqrt(dV * dt))
+    scale = 1.0 / (jnp.sqrt(dV * dt))
     a = jnp.sqrt(2.0 * eta * kT)
     b = jnp.sqrt(0.5 * zeta_c * kT)
 
@@ -40,15 +42,16 @@ def stress_tensor_noise(
 
     return jnp.stack([Sigma_xx, Sigma_yy, Sigma_xy])
 
+@partial(jax.jit, static_argnames="size")
 def step_noise(
     key: jax.Array,
     step_index: int | jax.Array,
-    grid_size: int
+    size: int
 ) -> tuple[jnp.ndarray, jnp.ndarray]:
     """
-    Deterministic noise geneeration for the timesteps
+    Deterministic noise generation for the timesteps
     """
     key_1, key_2 = jax.random.split(jax.random.fold_in(key, step_index))
-    shape = (STRESS_NOISE_DIM, grid_size, grid_size)
+    shape = (STRESS_NOISE_DIM, size, size)
 
     return jax.random.normal(key_1, shape, dtype=jnp.float64), jax.random.normal(key_2, shape, dtype=jnp.float64)
