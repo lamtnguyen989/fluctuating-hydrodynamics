@@ -5,7 +5,6 @@ Linear theory of the models
 
 from __future__ import annotations
 
-from periodic_planar_llns import IsothermalConfig
 import numpy as np
 import jax
 import jax.numpy as jnp
