@@ -42,4 +42,4 @@ def spectral_gradient_projection(f: jnp.ndarray, grid: SpectralGrid) -> jnp.ndar
     N = grid.mask.shape[0]
     f_hat = f_hat = grid.mask * jnp.fft.rfft2(f, axes=(-2,-1))
     grad_f_hat = jnp.stack([1j * grid.qx * f_hat,  1j * grid.qy * f_hat], axis=-3)
-    return jnp.fft.irfft2(f_hat, s=(N, N), axes=(-2,-1))
+    return jnp.fft.irfft2(grad_f_hat, s=(N, N), axes=(-2,-1))
