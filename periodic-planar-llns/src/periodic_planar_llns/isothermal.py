@@ -19,7 +19,9 @@ import jax.numpy as jnp
 from .config import *
 from .noise import *
 from .spectral import *
+from .linear import *
 
+N_FIELDS = 3
 
 # ---------------------------------------------------
 # Simulation advancements
@@ -67,9 +69,9 @@ def rhs(
         [
             jx,
             jy,
-            (jx * vx) + dp - stress_xx,
-            (jx * vy) - stress_xy,
-            (jy * vy) + dp - stress_yy,
+            (jx * vx) + dp - stress_tensor[0],
+            (jx * vy) - stress_tensor[2],
+            (jy * vy) + dp - stress_tensor[1],
         ]
     )
 
@@ -112,14 +114,16 @@ def advance(
     starting_step: int, 
     n_steps: int,
     key: jnp.ndarray, 
-    cfg: IsothermalConfig
+    cfg: IsothermalConfig,
+    grid: SpectralGrid,
 ) -> tuple[jnp.ndarray, jnp.ndarray]:
     """
     Advancing `n_steps` from `starting_step` of the simulation 
         Returns the state vector and minimal density over all cells for testings
     """
-    # Initialize the immutable spectral grid operator
-    grid = spectral_grid(N=cfg.N, L=cfg.L)
+    # Checking grid and configurations compatibility (this check should run at trace time)
+    if grid.mask.shape[0] != cfg.N:
+        raise ValueError(f"Spectral grid and configurations mismatch detected!")
 
     # Main step logic
     def _step(i: int, carried_info: tuple[jnp.ndarray, jnp.ndarray]) -> tuple[jnp.ndarray, jnp.ndarray]:
@@ -142,7 +146,8 @@ def time_integrate(
     key: jax.Array,
     cfg: IsothermalConfig,
     chunk: int | None = 1000,
-    rho_floor_factor: float = 0.5
+    rho_floor_factor: float = 0.5,
+    grid: SpectralGrid | None = None
 ) -> tuple[jnp.ndarray, int]:
     """
     Host-side driver for time-integration (or simulation advancement)
@@ -150,18 +155,20 @@ def time_integrate(
         Returns the simulation state and next time step index if resume later
     """
     # Setting the loop
-    n = n0
+    if grid is None:
+        grid = spectral_grid(cfg.N, cfg.L) 
+    n = starting_step
     end = starting_step + n_steps
     rho_floor = rho_floor_factor * cfg.rho0
     while n < end:
         # Advance simulation by chunks in the time steps 
-        k = min(chunk, end-n) if chunk is not None else 1
-        U, rho_min = advance(U, n, k, key, cfg)
+        k = min(chunk, end-n) if chunk is not None else end-n
+        U, rho_min = advance(U, n, k, key, cfg, grid)
         n += k
 
         # Check for the density floor
         if not rho_min > rho_floor:
-            raise PositivityError(f"Minimum density {rho_min} drops below {rho_floor} by time step index {n}")
+            raise PositivityError(f"Minimum density {float(rho_min)} drops below {rho_floor} by time step index {n}")
 
     return U, n
 
@@ -169,3 +176,46 @@ def time_integrate(
 # Initial profiles
 # ---------------------------------------------------
 
+def initial_equilibrium_profile(key: jax.Array, cfg: IsothermalConfig, grid: SpectralGrid) -> jax.ndarray:
+    """
+    Draw up initial equilibrium state to start the simulation
+        Just simply per-cell white noise sampling
+    """
+    # Cell statistics and white noise
+    variances = equilibrium_static_variances_per_cell(cfg.rho0, cfg.kT, cfg.cT2, cfg.dV)
+    white_noise = jax.random.normal(key, shape=(N_FIELDS, cfg.N, cfg.N))
+
+    # Dealias initial white-noise cells state
+    U = jnp.sqrt(variances).reshape(-1,1,1) * white_noise
+    nonzero = grid.mask.at[0,0].set(0.0)
+    return jnp.fft.irfft2(nonzero * jnp.fft.rfft2(U, axes=(-2, -1)), s=(cfg.N, cfg.N), axes=(-2, -1))
+
+# ---------------------------------------------------
+# Simulation (wrapper) entry point
+# ---------------------------------------------------
+
+def simulate(
+    seed: int,
+    starting_step: int,
+    n_steps: int,
+    cfg: IsothermalConfig,
+    U: jnp.ndarray | None = None,
+    chunk: int | None = 1000,
+    rho_floor_factor: float = 0.5
+) -> tuple[jnp.ndarray, int]:
+    """
+    Running the simulation
+    """
+    # Initialize states and operators
+    init_key, step_key = jax.random.split(jax.random.key(seed))
+    grid = spectral_grid(cfg.N, cfg.L)
+
+    # Initial state or resume
+    if U is None:
+        if starting_step != 0:
+            raise ValueError(f"A fresh run should starts at time step index 0, got starting step = {starting_step}")
+        U = initial_equilibrium_profile(init_key, cfg, grid)
+    
+    # Run
+    return time_integrate(U, starting_step, n_steps, step_key, cfg, 
+                        chunk=chunk, rho_floor_factor=rho_floor_factor, grid=grid)
