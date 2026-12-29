@@ -27,7 +27,7 @@ RK3_IMAG_EXTENT = math.sqrt(3.0)
 RK3_WEIGHTS = [
     (1.0, (2.0 * math.sqrt(2.0) + math.sqrt(3.0)) / 5.0),
     (1.0, (3.0 * math.sqrt(3.0) - 4.0 * math.sqrt(2.0)) / 5.0),
-    (1.0 * (math.sqrt(2.0) - 2.0 * mathh.sqrt(3.0)) / 10.0)
+    (1.0, (math.sqrt(2.0) - 2.0 * math.sqrt(3.0)) / 10.0)
 ]
 
 

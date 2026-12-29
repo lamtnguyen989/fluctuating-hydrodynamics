@@ -1,0 +1,1 @@
+print("Tensor product symbol: \u2297")
