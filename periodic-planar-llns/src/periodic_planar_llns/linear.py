@@ -26,3 +26,22 @@ def stress_noise_covariance(
             [0.0,           0.0,            eta],   # xy = yx
         ]
     )
+
+def equilibrium_static_variances_per_cell(
+    rho: float,
+    kT: float,
+    cT2: float,
+    dV: float,
+) -> jnp.ndarray:
+    """
+    Derived equilibrium variances from general compressibility per cell statistics with no mean flow
+        Derived from the referenced equations (39) - (46)
+    """
+    return jnp.array(
+        [
+            (rho * kT) / (cT2 * dV),    # Density variance
+            (rho * kT) / (dV),          # Static momentum_x variance
+            (rho * kT) / (dV),          # Static momentum_y variance
+        ]
+    )
+
