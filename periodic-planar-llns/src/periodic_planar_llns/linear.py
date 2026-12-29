@@ -21,8 +21,8 @@ def stress_noise_covariance(
     """
     return 2.0 * kT * jnp.array(
         [
-            [eta + zeta_c, zeta_c - eta, 0.0],  # xx
-            [zeta_c - eta, eta + zeta_c, 0.0],  # yy
-            [0.0, 0.0, eta],                    # xy = yx
+            [eta + zeta_c,  zeta_c - eta,   0.0],   # xx
+            [zeta_c - eta,  eta + zeta_c,   0.0],   # yy
+            [0.0,           0.0,            eta],   # xy = yx
         ]
     )
