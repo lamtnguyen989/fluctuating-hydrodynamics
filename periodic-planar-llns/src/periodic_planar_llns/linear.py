@@ -26,3 +26,6 @@ def stress_noise_covariance(
             [0.0,           0.0,            eta],   # xy = yx
         ]
     )
+
+def equilibrium_variances():
+    pass

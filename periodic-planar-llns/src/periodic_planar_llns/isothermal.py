@@ -20,6 +20,11 @@ from .config import *
 from .noise import *
 from .spectral import *
 
+
+# ---------------------------------------------------
+# Simulation advancements
+# ---------------------------------------------------
+
 def primitives(U: jax.ndarray, cfg: IsothermalConfig):
     """
     Pointwise primitives
@@ -100,3 +105,67 @@ def rk3_step(
     U_stage1 = P(U + rhs(U, alpha[0]*W_1 + beta[0]*W_2, cfg, grid) * dt)
     U_stage2 = P(0.75*U + 0.25*(U_stage1 + rhs(U=U_stage1, W=alpha[1]*W_1 + beta[1]*W_2, cfg=cfg, grid=grid)*dt))
     return P(U/3.0 + (2.0/3.0) * (U_stage2 + rhs(U=U_stage2, W=alpha[2]*W_1 + beta[2]*W_2, cfg=cfg, grid=grid)*dt))
+
+@partial(jax.jit, static_argnames="cfg", donate_argnums=0)
+def advance(
+    U: jnp.ndarray, 
+    starting_step: int, 
+    n_steps: int,
+    key: jnp.ndarray, 
+    cfg: IsothermalConfig
+) -> tuple[jnp.ndarray, jnp.ndarray]:
+    """
+    Advancing `n_steps` from `starting_step` of the simulation 
+        Returns the state vector and minimal density over all cells for testings
+    """
+    # Initialize the immutable spectral grid operator
+    grid = spectral_grid(N=cfg.N, L=cfg.L)
+
+    # Main step logic
+    def _step(i: int, carried_info: tuple[jnp.ndarray, jnp.ndarray]) -> tuple[jnp.ndarray, jnp.ndarray]:
+        U, rho_min = carried_info
+        W_1, W_2 = step_noise(key, step_index=starting_step+i, size=cfg.N)
+        U = rk3_step(U, W_1, W_2, cfg, grid)
+        return U, jnp.minimum(rho_min, cfg.rho0 + jnp.min(U[0]))
+
+    # Advance
+    return jax.lax.fori_loop(0, n_steps, _step, init_val=(U, jnp.asarray(jnp.inf, dtype=U.dtype)))
+
+
+class PositivityError(RuntimeError):
+    pass
+
+def time_integrate(
+    U: jnp.ndarray,
+    starting_step: int,
+    n_steps: int,
+    key: jax.Array,
+    cfg: IsothermalConfig,
+    chunk: int | None = 1000,
+    rho_floor_factor: float = 0.5
+) -> tuple[jnp.ndarray, int]:
+    """
+    Host-side driver for time-integration (or simulation advancement)
+        Raises a runtime exception if density too low to safeguard results
+        Returns the simulation state and next time step index if resume later
+    """
+    # Setting the loop
+    n = n0
+    end = starting_step + n_steps
+    rho_floor = rho_floor_factor * cfg.rho0
+    while n < end:
+        # Advance simulation by chunks in the time steps 
+        k = min(chunk, end-n) if chunk is not None else 1
+        U, rho_min = advance(U, n, k, key, cfg)
+        n += k
+
+        # Check for the density floor
+        if not rho_min > rho_floor:
+            raise PositivityError(f"Minimum density {rho_min} drops below {rho_floor} by time step index {n}")
+
+    return U, n
+
+# ---------------------------------------------------
+# Initial profiles
+# ---------------------------------------------------
+
