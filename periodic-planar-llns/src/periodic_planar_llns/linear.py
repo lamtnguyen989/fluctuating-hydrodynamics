@@ -45,3 +45,18 @@ def equilibrium_static_variances_per_cell(
         ]
     )
 
+def equilibrium_structure_factors(
+    rho: float,
+    kT: float,
+    cT2: float,
+) -> dict[str, float]:
+    """
+    Static structure factors S = V <|f_q|^2>, flat in q
+    """
+    return {
+        "rho": rho * kT / cT2,  # = rho m for an ideal gas
+        "u": kT / rho,          # Each velocity component (longitudinal and transverse)
+        "j": rho * kT,
+    }
+
+

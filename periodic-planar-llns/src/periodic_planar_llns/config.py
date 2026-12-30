@@ -80,6 +80,13 @@ class IsothermalConfig:
         Cell volume (mostly for use in `slab` convention)
         """
         return self.h**2 * self.L_z
+    
+    @property
+    def V(self) -> float:
+        """
+        Box volume for the structure-factor normalization
+        """
+        return self.L**2 * self.L_z
 
     # ----- Spectral space considerations -----
     @property
